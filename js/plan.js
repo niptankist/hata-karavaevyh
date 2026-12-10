@@ -1,93 +1,327 @@
-// ============================================================
-// ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ по геометрии квартиры.
-// Все размеры в МЕТРАХ.
-// 2D: начало отсчёта — левый ВЕРХНИЙ угол, X — вправо, Y — вниз.
-// В 3D ось Y плана превращается в глубину Z.
-// ВАЖНО: все числа примерные (каркас). Реальные обмеры
-// подставьте здесь — и весь сайт (план + 3D) обновится сам.
-// Прихожая на плане справа снизу срезана наклонной стеной —
-// в каркасе она упрощена до прямоугольника.
-// ============================================================
 
-const HOUSE = { w: 9.6, h: 6.6, wall: 0.12, wallHeight: 2.7 };
-
-const ROOM_DEFS = {
-  room144: {
-    name: 'Комната 14,4 м²',
-    x: 0, y: 1.3, w: 3.2, h: 4.5,
-    page: 'room144.html',
-    doors: [
-      { wall: 'S', pos: 1.6, width: 0.9, to: 'hallway' },
-      { wall: 'E', pos: 1.2, width: 0.9, to: 'zal' }
-    ],
-    windows: [
-      { wall: 'W', pos: 2.2, width: 1.5, sill: 0.9, height: 1.4 }
-    ]
-  },
-  room127: {
-    name: 'Спальня 12,7 м²',
-    x: 3.2, y: 0, w: 3.85, h: 3.3,
-    page: 'room127.html',
-    doors: [
-      { wall: 'S', pos: 3.0, width: 0.9, to: 'zal' }
-    ],
-    windows: [
-      { wall: 'N', pos: 1.9, width: 1.6, sill: 0.9, height: 1.4 }
-    ]
-  },
-  zal: {
-    name: 'Зал 15,0 м²',
-    x: 3.2, y: 3.3, w: 3.85, h: 2.5,
-    page: 'zal.html',
-    doors: [
-      { wall: 'S', pos: 1.9, width: 0.9, to: 'hallway' },
-      { wall: 'E', pos: 1.2, width: 0.9, to: 'kitchen' },
-      { wall: 'W', pos: 1.2, width: 0.9, to: 'room144' }
-    ],
-    windows: [] // пока пусто — уточните по плану, где окно у зала
-  },
-  bath: {
-    name: 'Ванная 2,6 м²',
-    x: 7.05, y: 0, w: 2.55, h: 1.02,
-    page: 'bath.html',
-    doors: [
-      { wall: 'S', pos: 0.6, width: 0.7, to: 'gard' }
-    ],
-    windows: []
-  },
-  gard: {
-    name: 'Гардероб 1,3 м²',
-    x: 7.05, y: 1.02, w: 2.55, h: 1.0,
-    page: 'gard.html',
-    doors: [
-      { wall: 'N', pos: 0.6, width: 0.7, to: 'bath' },
-      { wall: 'S', pos: 1.2, width: 0.7, to: 'kitchen' }
-    ],
-    windows: []
-  },
-  kitchen: {
-    name: 'Кухня 7,6 м²',
-    x: 7.05, y: 2.02, w: 2.55, h: 3.78,
-    page: 'kitchen.html',
-    doors: [
-      { wall: 'N', pos: 1.2, width: 0.7, to: 'gard' },
-      { wall: 'W', pos: 1.2, width: 0.9, to: 'zal' },
-      { wall: 'S', pos: 1.2, width: 0.9, to: 'hallway' }
-    ],
-    windows: [
-      { wall: 'E', pos: 1.9, width: 1.2, sill: 0.9, height: 1.3 }
-    ]
-  },
-  hallway: {
-    name: 'Прихожая 4,4 м²',
-    x: 0, y: 5.8, w: 9.6, h: 0.8,
-    page: 'hallway.html',
-    doors: [
-      { wall: 'S', pos: 1.2, width: 1.0, to: null }, // входная дверь — перехода нет
-      { wall: 'N', pos: 1.6, width: 0.9, to: 'room144' },
-      { wall: 'N', pos: 5.1, width: 0.9, to: 'zal' },
-      { wall: 'N', pos: 8.25, width: 0.9, to: 'kitchen' }
-    ],
-    windows: []
-  }
+// Хата Каравaeвых — данные плана (версия 2)
+// Геометрия в метрах. Площади сверены с планом БТИ: 14,4 / 15,0 / 12,7 / 7,6 / 2,6 / 1,3 / 4,4 = 58,0
+// Шкаф-купе в прихожей: 4,5 м длина, 0,8 м глубина, вдоль верхней стены у входа.
+window.PLAN_DATA = {
+  "version": 2,
+  "units": "m",
+  "rooms": [
+    {
+      "id": "prihozhaya",
+      "name": "Прихожая",
+      "area": 12.7,
+      "color": "#fde8d7",
+      "polygon": [
+        [
+          3.2,
+          0
+        ],
+        [
+          8.6,
+          0
+        ],
+        [
+          8.6,
+          2.35
+        ],
+        [
+          3.2,
+          2.35
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "top",
+          "from": 3.3,
+          "to": 4.2,
+          "type": "entrance",
+          "opens": "left",
+          "label": "вход"
+        },
+        {
+          "wall": "left",
+          "from": 1.7,
+          "to": 2.3,
+          "toRoom": "spalnya"
+        },
+        {
+          "wall": "bottom",
+          "from": 4.3,
+          "to": 5.3,
+          "toRoom": "zal",
+          "type": "opening"
+        },
+        {
+          "wall": "right",
+          "from": 0.5,
+          "to": 1.2,
+          "toRoom": "vannaya"
+        },
+        {
+          "wall": "right",
+          "from": 2.0,
+          "to": 2.6,
+          "toRoom": "sanuzel"
+        }
+      ],
+      "windows": []
+    },
+    {
+      "id": "spalnya",
+      "name": "Спальня",
+      "area": 14.4,
+      "color": "#fbe3c0",
+      "polygon": [
+        [
+          0,
+          1.6
+        ],
+        [
+          3.2,
+          1.6
+        ],
+        [
+          3.2,
+          6.1
+        ],
+        [
+          0,
+          6.1
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "right",
+          "from": 1.7,
+          "to": 2.3,
+          "toRoom": "prihozhaya"
+        }
+      ],
+      "windows": [
+        {
+          "wall": "left",
+          "from": 2.5,
+          "to": 4.0
+        }
+      ]
+    },
+    {
+      "id": "zal",
+      "name": "Зал",
+      "area": 15.0,
+      "color": "#e6efd9",
+      "polygon": [
+        [
+          3.2,
+          2.35
+        ],
+        [
+          7.1,
+          2.35
+        ],
+        [
+          7.1,
+          6.2
+        ],
+        [
+          3.2,
+          6.2
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "top",
+          "from": 4.3,
+          "to": 5.3,
+          "toRoom": "prihozhaya",
+          "type": "opening"
+        },
+        {
+          "wall": "right",
+          "from": 4.3,
+          "to": 5.2,
+          "toRoom": "kuhnya"
+        },
+        {
+          "wall": "bottom",
+          "from": 4.4,
+          "to": 5.3,
+          "toRoom": "lodzhiya",
+          "type": "balcony"
+        }
+      ],
+      "windows": []
+    },
+    {
+      "id": "kuhnya",
+      "name": "Кухня",
+      "area": 7.6,
+      "color": "#fde8d7",
+      "polygon": [
+        [
+          7.1,
+          3.5
+        ],
+        [
+          9.9,
+          3.5
+        ],
+        [
+          9.9,
+          6.2
+        ],
+        [
+          7.1,
+          6.2
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "left",
+          "from": 4.3,
+          "to": 5.2,
+          "toRoom": "zal"
+        },
+        {
+          "wall": "bottom",
+          "from": 8.2,
+          "to": 9.0,
+          "toRoom": "lodzhiya",
+          "type": "balcony"
+        }
+      ],
+      "windows": [
+        {
+          "wall": "right",
+          "from": 4.0,
+          "to": 5.0
+        }
+      ]
+    },
+    {
+      "id": "vannaya",
+      "name": "Ванная",
+      "area": 2.6,
+      "color": "#dbe9f6",
+      "polygon": [
+        [
+          8.6,
+          0
+        ],
+        [
+          10.0,
+          0
+        ],
+        [
+          10.0,
+          1.86
+        ],
+        [
+          8.6,
+          1.86
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "left",
+          "from": 0.5,
+          "to": 1.2,
+          "toRoom": "prihozhaya"
+        }
+      ],
+      "windows": []
+    },
+    {
+      "id": "sanuzel",
+      "name": "Санузел",
+      "area": 1.3,
+      "color": "#dbe9f6",
+      "polygon": [
+        [
+          8.6,
+          1.86
+        ],
+        [
+          10.0,
+          1.86
+        ],
+        [
+          10.0,
+          2.79
+        ],
+        [
+          8.6,
+          2.79
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "left",
+          "from": 2.0,
+          "to": 2.6,
+          "toRoom": "prihozhaya"
+        }
+      ],
+      "windows": []
+    },
+    {
+      "id": "lodzhiya",
+      "name": "Лоджия (застеклённая)",
+      "area": 4.4,
+      "color": "#eef3fa",
+      "polygon": [
+        [
+          4.2,
+          6.2
+        ],
+        [
+          9.9,
+          6.2
+        ],
+        [
+          9.2,
+          7.03
+        ],
+        [
+          4.2,
+          7.03
+        ]
+      ],
+      "doors": [
+        {
+          "wall": "top",
+          "from": 4.4,
+          "to": 5.3,
+          "toRoom": "zal",
+          "type": "balcony"
+        },
+        {
+          "wall": "top",
+          "from": 8.2,
+          "to": 9.0,
+          "toRoom": "kuhnya",
+          "type": "balcony"
+        }
+      ],
+      "windows": [
+        {
+          "wall": "bottom",
+          "from": 0.3,
+          "to": 4.7,
+          "type": "glazing"
+        }
+      ]
+    }
+  ],
+  "furniture": [
+    {
+      "type": "wardrobe",
+      "room": "prihozhaya",
+      "wall": "top",
+      "from": 4.2,
+      "length": 4.5,
+      "depth": 0.8,
+      "label": "Шкаф-купе 4,5×0,8 (самодельный)"
+    }
+  ]
 };
