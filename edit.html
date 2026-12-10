@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Редактор плана — Хата Караваевых</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="btn" href="index.html">&larr; К плану</a>
+  <h1>Редактор плана</h1>
+  <button class="btn" id="btnRoom">+ Комната</button>
+  <button class="btn" id="btnDoor">+ Дверь</button>
+  <button class="btn" id="btnWindow">+ Окно</button>
+  <button class="btn btn-danger" id="btnDelete">Удалить</button>
+  <button class="btn btn-save" id="btnSave">&#128190; Сохранить</button>
+  <button class="btn" id="btnExport">Экспорт JSON</button>
+  <button class="btn" id="btnImport">Импорт JSON</button>
+  <button class="btn" id="btnReset">Сбросить</button>
+</header>
+<main>
+  <canvas id="canvas"></canvas>
+  <aside id="panel"></aside>
+</main>
+<div id="ioModal" hidden>
+  <p>Скопируйте этот JSON (Экспорт) или вставьте свой и нажмите «Применить»:</p>
+  <textarea id="ioText" placeholder="Вставьте JSON плана сюда"></textarea>
+  <div>
+    <button class="btn btn-save" id="ioApply">Применить</button>
+    <button class="btn" id="ioClose">Отмена</button>
+  </div>
+</div>
+<script src="js/plan-data.js"></script>
+<script src="js/plan-view.js"></script>
+<script src="js/editor.js"></script>
+</body>
+</html>

@@ -3,66 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Квартира — план</title>
+<title>Хата Караваевых — план квартиры</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
-  <h1>Квартира 2К, 58,0 м²</h1>
-  <p>Каркас: клик по комнате или по двери открывает её 3D-вид. Все размеры — в файле js/plan.js.</p>
+<header class="bar">
+  <h1>Хата Караваевых</h1>
+  <a class="btn" href="edit.html">&#9998; Редактировать план</a>
 </header>
-<div id="plan"></div>
-<script src="js/plan.js"></script>
+<canvas id="plan"></canvas>
+<div class="hint">Клик по комнате или коричневой двери — вход в 3D-сцену этой комнаты.</div>
+<script src="js/plan-data.js"></script>
+<script src="js/plan-view.js"></script>
 <script>
 (function () {
-  const plan = document.getElementById('plan');
-  const scale = Math.min((window.innerWidth - 40) / HOUSE.w, (window.innerHeight - 140) / HOUSE.h);
-  plan.style.width = HOUSE.w * scale + 'px';
-  plan.style.height = HOUSE.h * scale + 'px';
+  const canvas = document.getElementById('plan');
+  const ctx = canvas.getContext('2d');
+  const plan = loadPlan();
+  const view = { scale: 60, ox: 40, oy: 60 };
 
-  for (const id in ROOM_DEFS) {
-    const r = ROOM_DEFS[id];
-    const el = document.createElement('div');
-    el.className = 'room';
-    el.style.left = r.x * scale + 'px';
-    el.style.top = r.y * scale + 'px';
-    el.style.width = r.w * scale + 'px';
-    el.style.height = r.h * scale + 'px';
-    el.innerHTML = '<span>' + r.name + '</span>';
-    if (r.page) el.onclick = function () { location.href = 'rooms/' + r.page; };
-    plan.appendChild(el);
+  function fit() {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const maxX = Math.max.apply(null, plan.rooms.map(r => r.x + r.w)) + 1;
+    const maxY = Math.max.apply(null, plan.rooms.map(r => r.y + r.h)) + 1;
+    view.scale = Math.min((canvas.width - 80) / maxX, (canvas.height - 120) / maxY);
+    view.ox = (canvas.width - maxX * view.scale) / 2;
+    view.oy = 50;
+    draw();
   }
+  function draw() { drawPlan(ctx, plan, view, { showLabels: true }); }
 
-  // Двери (коричневые метки) и окна (синие) на плане
-  function mark(r, o, cls, target) {
-    const m = document.createElement('div');
-    m.className = 'mark ' + cls;
-    const size = o.width * scale;
-    const horiz = (o.wall === 'N' || o.wall === 'S');
-    if (horiz) {
-      m.style.width = size + 'px';
-      m.style.height = '6px';
-      m.style.left = (r.x + o.pos - o.width / 2) * scale + 'px';
-      m.style.top = (o.wall === 'N' ? r.y : r.y + r.h) * scale - 3 + 'px';
-    } else {
-      m.style.width = '6px';
-      m.style.height = size + 'px';
-      m.style.top = (r.y + o.pos - o.width / 2) * scale + 'px';
-      m.style.left = (o.wall === 'W' ? r.x : r.x + r.w) * scale - 3 + 'px';
+  canvas.addEventListener('click', ev => {
+    const rect = canvas.getBoundingClientRect();
+    const [wx, wy] = s2w(view, ev.clientX - rect.left, ev.clientY - rect.top);
+    const d = doorAt(plan, wx, wy, 0.35);
+    if (d && d.to) { location.href = 'room.html?id=' + encodeURIComponent(d.to); return; }
+    for (const r of plan.rooms) {
+      if (wx >= r.x && wx <= r.x + r.w && wy >= r.y && wy <= r.y + r.h) {
+        location.href = 'room.html?id=' + encodeURIComponent(r.id);
+        return;
+      }
     }
-    if (target && target.page) m.onclick = function () { location.href = 'rooms/' + target.page; };
-    plan.appendChild(m);
-  }
+  });
 
-  for (const id in ROOM_DEFS) {
-    const r = ROOM_DEFS[id];
-    (r.doors || []).forEach(function (d) {
-      mark(r, d, 'door', d.to ? ROOM_DEFS[d.to] : null);
-    });
-    (r.windows || []).forEach(function (wd) {
-      mark(r, wd, 'win', null);
-    });
-  }
+  addEventListener('resize', fit);
+  fit();
 })();
 </script>
 </body>
