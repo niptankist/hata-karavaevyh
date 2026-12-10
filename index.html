@@ -28,6 +28,7 @@
       <input type="checkbox" id="ceil-check">Потолок
     </label>
     <span class="sep"></span>
+    <button id="btn-walls" class="btn ghost" title="Перестроить стены">Стены</button>
     <button id="btn-undo" class="btn ghost" title="Отменить (Ctrl+Z)">Отменить</button>
     <button id="btn-redo" class="btn ghost" title="Повторить (Ctrl+Y)">Повторить</button>
     <span class="sep"></span>
@@ -96,6 +97,29 @@
 </main>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div class="modal" id="wall-modal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wall-title">
+    <div class="modal-head">
+      <div>
+        <h2 id="wall-title">Редактор стен</h2>
+        <p class="hint">Тяните линии — комнаты пересчитываются, 3D обновляется сразу. После отпускания план сохраняется.</p>
+      </div>
+      <button id="wall-close" class="icon-btn" aria-label="Закрыть">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="plan-edit-wrap">
+        <svg id="plan-editor" role="img" aria-label="План квартиры для правки стен"></svg>
+      </div>
+      <div class="edit-side">
+        <div class="panel-title">Размеры</div>
+        <div id="wall-info" class="wall-info"></div>
+        <button class="btn ghost dark" id="wall-reset">Вернуть исходный план</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script type="module" src="src/app.js"></script>
 </body>
 </html>
