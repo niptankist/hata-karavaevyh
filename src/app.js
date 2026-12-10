@@ -100,7 +100,8 @@ const FURN = {
 /* ---------- Состояние ---------- */
 const DEFAULT_STATE = () => ({ rooms:{}, items:[], nextId:1, plan:null });
 let state = DEFAULT_STATE();
-let activeRoom = 'zal';
+const PAGE_ROOM = ((document.body && document.body.dataset.room) || '').trim();
+let activeRoom = PAGE_ROOM || 'zal';
 let selectedId = null;
 let pendingType = null;
 let undoStack = [];
@@ -1177,6 +1178,21 @@ function renderProps(){
 function renderList(){
   const box = document.getElementById('list');
   if(!box) return;
+  if(PAGE_ROOM){
+    const mine = state.items.filter(i => i.room === activeRoom);
+    if(!mine.length){
+      box.innerHTML = '<div class="hint">В этом помещении пока нет мебели. Выберите тип в палитре и кликните по полу.</div>';
+      return;
+    }
+    let h = '';
+    mine.slice().reverse().forEach(it => {
+      const def = FURN[it.type] || { n:it.type };
+      h += '<button class="list-row' + (it.id === selectedId ? ' sel' : '') + '" data-id="' + it.id + '">' +
+           '<span class="ln">' + def.n + '</span></button>';
+    });
+    box.innerHTML = h;
+    return;
+  }
   if(!state.items.length){
     box.innerHTML = '<div class="hint">Пока пусто. Выберите тип в палитре и кликните по полу комнаты.</div>';
     return;
@@ -1433,6 +1449,16 @@ function seedStarter(){
   });
 }
 
+function focusRoomPage(id){
+  const r = ROOM_DEFS.find(x => x.id === id);
+  if(!r) return;
+  const cx = (r.x1 + r.x2)/2, cz = (r.z1 + r.z2)/2;
+  const size = Math.max(r.x2 - r.x1, r.z2 - r.z1);
+  camera.position.set(cx + size*0.85, Math.min(9, size*1.35), cz + size*1.05);
+  controls.target.set(cx, 0.7, cz);
+  controls.update();
+}
+
 function boot(){
   resize();
   loadState();
@@ -1451,7 +1477,17 @@ function boot(){
   applyWallMode();
   applyCeiling();
   updateGlass();
-  viewPerspective();
+  if(PAGE_ROOM){
+    document.body.classList.add('room-page');
+    focusRoomPage(PAGE_ROOM);
+    const t = document.querySelector('.panel.right .panel-title');
+    if(t) t.textContent = 'Мебель в этом помещении';
+    const pr = document.querySelector('.panel.right .panel-block');
+    if(pr) pr.classList.add('page-only');
+  } else {
+    viewPerspective();
+  }
+  renderList();
   animate();
 }
 
