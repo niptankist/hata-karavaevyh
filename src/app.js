@@ -9,14 +9,13 @@ import { TransformControls } from './addons/controls/TransformControls.js';
 const ROOM_DEFS = [
   /* Один в один с чертежом. Верх: ВАННАЯ | ТУАЛЕТ | КУХНЯ | ЛОДЖИЯ (полоса справа).
      Середина: ПРИХОЖАЯ (слева, вдоль неё встроенный шкаф-купе 4,5 м) | ЗАЛ.
-     Низ: ниша под шкаф и СПАЛЬНЯ. Вход — слева. */
+     Низ: СПАЛЬНЯ. Вход — слева. */
   { id:'vannaya',    name:'Ванная',    x1:0.00, z1:0.00, x2:2.40, z2:2.10, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
   { id:'tualet',     name:'Туалет',    x1:2.40, z1:0.00, x2:3.60, z2:2.60, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
   { id:'kuhnya',     name:'Кухня',     x1:3.60, z1:0.00, x2:7.00, z2:2.60, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' },
   { id:'lodzhiya',   name:'Лоджия',    x1:7.00, z1:0.00, x2:8.20, z2:7.40, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' },
-  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:2.10, x2:2.40, z2:6.60, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
+  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:2.10, x2:2.40, z2:7.40, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
   { id:'zal',        name:'Зал',       x1:2.40, z1:2.60, x2:7.00, z2:5.35, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
-  { id:'shkaf',      name:'Шкаф-купе', x1:0.00, z1:6.60, x2:2.40, z2:7.40, wall:'#e6e1d8', floorT:'wood3', ceil:'#f0ece5' },
   { id:'spalnya',    name:'Спальня',   x1:2.40, z1:5.35, x2:7.00, z2:7.40, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' }
 ];
 
@@ -27,7 +26,6 @@ const OPENINGS = [
   { axis:'h', at:2.10,  a:2.70, b:3.40, type:'door', top:2.10 },   // прихожая -> туалет
   { axis:'v', at:2.40,  a:3.00, b:3.80, type:'door', top:2.10 },   // прихожая -> зал
   { axis:'v', at:2.40,  a:5.60, b:6.35, type:'door', top:2.10 },   // прихожая -> спальня
-  { axis:'h', at:6.60,  a:0.60, b:1.40, type:'door', top:2.10 },   // ниша шкафа
   { axis:'h', at:2.60,  a:4.30, b:5.10, type:'door', top:2.10 },   // кухня -> зал
   { axis:'h', at:5.35,  a:4.30, b:5.10, type:'door', top:2.10 },   // зал -> спальня
   { axis:'v', at:7.00,  a:3.10, b:3.95, type:'window', top:2.25, sill:0.30 }, // зал -> лоджия
@@ -422,22 +420,22 @@ function buildStatic(){
 /* ---------- Редактор стен: линии плана, которые можно тянуть ---------- */
 /* Пропорции подобраны под дом Витебская, 46 (двушка ~57 м², кухня 8–9 м²,
    спальня ~11–12 м², лоджия во всю длину). Точные размеры — из техпаспорта. */
-const DEFAULT_PLAN = { xLines:[0, 2.40, 3.60, 7.00, 8.20], zLines:[0, 2.10, 2.60, 5.35, 6.60, 7.40] };
+const DEFAULT_PLAN = { xLines:[0, 2.40, 3.60, 7.00, 8.20], zLines:[0, 2.10, 2.60, 5.35, 7.40] };
 let plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
 
 /* какие стены зависят от какой линии */
 const PLAN_BINDING = {
   xs:[
     { i:1, x1:['vannaya'],                    x2:['tualet'] },
-    { i:2, x1:['tualet','prihozhaya','shkaf'], x2:['kuhnya','zal','spalnya'] },
+    { i:2, x1:['tualet','prihozhaya'], x2:['kuhnya','zal','spalnya'] },
     { i:3, x1:['kuhnya','zal','spalnya'],      x2:['lodzhiya'] },
     { i:4, x1:['lodzhiya'],                    x2:[] }
   ],
   zs:[
     { i:1, z1:['vannaya','tualet'],                 z2:['prihozhaya'] },
     { i:2, z1:['kuhnya'],                           z2:['zal'] },
-    { i:3, z1:['prihozhaya','zal'],                 z2:['shkaf','spalnya'] },
-    { i:4, z1:['shkaf','spalnya','lodzhiya'],       z2:[] }
+    { i:3, z1:['prihozhaya','zal'],                 z2:['spalnya'] },
+    { i:4, z1:['spalnya','lodzhiya'],       z2:[] }
   ]
 };
 
@@ -474,10 +472,10 @@ function applyPlan(){
   OUTLINE.d = plan.zLines[4];
 }
 const PLAN_INDEX = {
-  vannaya:{x1:0,x2:1,z1:0,z2:1}, tualet:{x1:1,x2:2,z1:0,z2:2},
-  kuhnya:{x1:2,x2:3,z1:0,z2:2},  lodzhiya:{x1:3,x2:4,z1:0,z2:5},
+  vannaya:{x1:0,x2:1,z1:0,z2:1},    tualet:{x1:1,x2:2,z1:0,z2:2},
+  kuhnya:{x1:2,x2:3,z1:0,z2:2},     lodzhiya:{x1:3,x2:4,z1:0,z2:4},
   prihozhaya:{x1:0,x2:1,z1:1,z2:4}, zal:{x1:1,x2:3,z1:2,z2:3},
-  spalnya:{x1:1,x2:3,z1:3,z2:5},  shkaf:{x1:0,x2:1,z1:4,z2:5}
+  spalnya:{x1:1,x2:3,z1:3,z2:4}
 };
 
 function movePlanLine(kind, i, value){
