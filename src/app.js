@@ -2,37 +2,41 @@ import * as THREE from './three.js';
 import { OrbitControls } from './addons/controls/OrbitControls.js';
 import { TransformControls } from './addons/controls/TransformControls.js';
 
-/* ---------- Геометрия квартиры (метры, примерная схема) ---------- */
+/* План по вашей схеме (ось X — слева направо, ось Z — сверху вниз):
+   вверху ванная | туалет | кухня | лоджия; ниже прихожая слева, зал в центре;
+   внизу шкаф-купе (вход) | спальня. Спальня и зал кончаются на одной линии,
+   лоджия — ровная полоса справа без выступа. */
+const ROOM_DEFS = [
+  { id:'vannaya',    name:'Ванная',    x1:0.00, z1:0.00, x2:1.60, z2:1.75, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'tualet',     name:'Туалет',    x1:1.60, z1:0.00, x2:2.65, z2:1.75, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'kuhnya',     name:'Кухня',     x1:2.65, z1:0.00, x2:6.35, z2:2.60, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' },
+  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:1.75, x2:2.65, z2:5.55, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
+  { id:'zal',        name:'Зал',       x1:2.65, z1:2.60, x2:6.35, z2:5.55, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
+  { id:'shkaf',      name:'Шкаф-купе', x1:0.00, z1:5.55, x2:2.65, z2:8.15, wall:'#e9e2d4', floorT:'wood3', ceil:'#f7f7f5' },
+  { id:'spalnya',    name:'Спальня',   x1:2.65, z1:5.55, x2:6.35, z2:8.15, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' },
+  { id:'lodzhiya',   name:'Лоджия',    x1:6.35, z1:0.00, x2:7.60, z2:8.15, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' }
+];
+
+/* Проёмы. axis 'h' — линия z=at, проём от x=a до x=b; axis 'v' — линия x=at, проём от z=a до z=b */
+const OPENINGS = [
+  { axis:'v', at:0.00,  a:3.20, b:3.85, type:'door', top:2.10 },   // вход с лестничной клетки
+  { axis:'h', at:1.75,  a:0.35, b:1.25, type:'door', top:2.10 },   // прихожая -> ванная
+  { axis:'h', at:1.75,  a:1.75, b:2.50, type:'door', top:2.10 },   // прихожая -> туалет
+  { axis:'v', at:2.65,  a:1.90, b:2.45, type:'door', top:2.10 },   // прихожая -> кухня
+  { axis:'v', at:2.65,  a:3.10, b:3.85, type:'door', top:2.10 },   // прихожая -> зал
+  { axis:'v', at:2.65,  a:6.10, b:6.95, type:'door', top:2.10 },   // прихожая/шкаф -> спальня
+  { axis:'h', at:5.55,  a:0.45, b:1.25, type:'door', top:2.10 },   // прихожая -> шкаф-купе
+  { axis:'v', at:6.35,  a:0.60, b:1.60, type:'window', top:2.20, sill:0.90 }, // кухня -> лоджия
+  { axis:'v', at:6.35,  a:2.95, b:4.05, type:'window', top:2.30, sill:0.30 }, // зал -> лоджия (балконная)
+  { axis:'v', at:6.35,  a:4.30, b:5.35, type:'window', top:2.30, sill:0.90 }, // зал -> лоджия (второе)
+  { axis:'v', at:6.35,  a:5.85, b:7.80, type:'window', top:2.30, sill:0.90 }, // спальня -> лоджия
+  { axis:'h', at:8.15,  a:2.95, b:5.00, type:'window', top:2.30, sill:0.90 }, // окно спальни на улицу
+  { axis:'v', at:7.60,  a:0.25, b:7.90, type:'window', top:2.45, sill:0.45 }  // остекление лоджии
+];
+
 const H_WALL = 2.75;
 const T_OUT = 0.3;
-const EXT = 0.001;
-
-const ROOM_DEFS = [
-  { id:'vannaya',    name:'Ванная',    x1:0.00, z1:0.00, x2:1.90, z2:2.20, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
-  { id:'tualet',     name:'Туалет',    x1:1.90, z1:0.00, x2:3.40, z2:2.20, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
-  { id:'kuhnya',     name:'Кухня',     x1:3.40, z1:0.00, x2:7.60, z2:3.00, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' },
-  { id:'lodzhiya',   name:'Лоджия',    x1:7.60, z1:0.00, x2:9.35, z2:6.40, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' },
-  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:2.20, x2:3.40, z2:6.40, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
-  { id:'zal',        name:'Зал',       x1:3.40, z1:3.00, x2:7.60, z2:6.40, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
-  { id:'spalnya',    name:'Спальня',   x1:1.60, z1:6.40, x2:7.60, z2:9.05, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' },
-  { id:'shkaf',      name:'Шкаф-купе', x1:0.00, z1:6.40, x2:1.60, z2:9.05, wall:'#e9e2d4', floorT:'wood3', ceil:'#f7f7f5' }
-];
-
-/* Проёмы: axis h — линия z=at, span по x; axis v — линия x=at, span по z */
-const OPENINGS = [
-  { axis:'v', at:0.00,  a:2.90, b:3.80, type:'door',   top:2.10 },
-  { axis:'h', at:2.20,  a:0.45, b:1.35, type:'door',   top:2.10 },
-  { axis:'h', at:2.20,  a:2.20, b:3.00, type:'door',   top:2.10 },
-  { axis:'v', at:3.40,  a:2.25, b:3.00, type:'door',   top:2.10 },
-  { axis:'v', at:3.40,  a:4.30, b:5.20, type:'door',   top:2.10 },
-  { axis:'h', at:6.40,  a:2.00, b:2.90, type:'door',   top:2.10 },
-  { axis:'h', at:6.40,  a:0.30, b:1.20, type:'door',   top:2.20 },
-  { axis:'v', at:7.60,  a:1.20, b:2.10, type:'door',   top:2.10 },
-  { axis:'v', at:7.60,  a:3.40, b:4.40, type:'door',   top:2.10 },
-  { axis:'h', at:0.00,  a:4.40, b:6.40, type:'window', top:2.30, sill:0.90 },
-  { axis:'h', at:9.05,  a:3.00, b:5.60, type:'window', top:2.30, sill:0.90 },
-  { axis:'v', at:9.35,  a:0.20, b:6.20, type:'window', top:2.50, sill:0.40 }
-];
+const OUTLINE = { w:7.60, d:8.15 };
 
 /* ---------- Палитры ---------- */
 const PALETTES = {
@@ -90,7 +94,7 @@ const FURN = {
 };
 
 /* ---------- Состояние ---------- */
-const DEFAULT_STATE = () => ({ rooms:{}, items:[], nextId:1 });
+const DEFAULT_STATE = () => ({ rooms:{}, items:[], nextId:1, plan:null });
 let state = DEFAULT_STATE();
 let activeRoom = 'zal';
 let selectedId = null;
@@ -391,13 +395,215 @@ function buildGlass(){
   });
 }
 
-/* ---------- Сборка ---------- */
-ROOM_DEFS.forEach(buildRoomShell);
-perimeter('h', 0, -T_OUT/2, 9.35 + T_OUT/2, T_OUT);
-perimeter('h', 9.05, -T_OUT/2, 9.35 + T_OUT/2, T_OUT);
-perimeter('v', 0, -T_OUT/2, 9.05 + T_OUT/2, T_OUT);
-perimeter('v', 9.35, -T_OUT/2, 9.05 + T_OUT/2, T_OUT);
-buildGlass();
+/* ---------- Сборка (пересобирается после правки стен) ---------- */
+function clearGroup(g){
+  for(let i = g.children.length - 1; i >= 0; i--){
+    const c = g.children[i];
+    c.traverse(n => { if(n.geometry) n.geometry.dispose(); });
+    g.remove(c);
+  }
+}
+function buildStatic(){
+  [floorGroup, wallGroup, extGroup, ceilGroup, glassGroup].forEach(clearGroup);
+  ROOM_DEFS.forEach(buildRoomShell);
+  perimeter('h', 0, -T_OUT/2, OUTLINE.w + T_OUT/2, T_OUT);
+  perimeter('h', OUTLINE.d, -T_OUT/2, OUTLINE.w + T_OUT/2, T_OUT);
+  perimeter('v', 0, -T_OUT/2, OUTLINE.d + T_OUT/2, T_OUT);
+  perimeter('v', OUTLINE.w, -T_OUT/2, OUTLINE.d + T_OUT/2, T_OUT);
+  buildGlass();
+  applyMaterials();
+}
+
+/* ---------- Редактор стен: линии плана, которые можно тянуть ---------- */
+const DEFAULT_PLAN = { xLines:[0, 1.60, 2.65, 6.35, 7.60], zLines:[0, 1.75, 2.60, 5.55, 8.15] };
+let plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
+
+/* какие стены зависят от какой линии */
+const PLAN_BINDING = {
+  xs:[
+    { i:1, x1:['vannaya'],                    x2:['tualet'] },
+    { i:2, x1:['tualet','prihozhaya','shkaf'], x2:['kuhnya','zal','spalnya'] },
+    { i:3, x1:['kuhnya','zal','spalnya'],      x2:['lodzhiya'] },
+    { i:4, x1:['lodzhiya'],                    x2:[] }
+  ],
+  zs:[
+    { i:1, z1:['vannaya','tualet'],                 z2:['prihozhaya'] },
+    { i:2, z1:['kuhnya'],                           z2:['zal'] },
+    { i:3, z1:['prihozhaya','zal'],                 z2:['shkaf','spalnya'] },
+    { i:4, z1:['shkaf','spalnya','lodzhiya'],       z2:[] }
+  ]
+};
+
+/* каждый проём знает, на какой линии плана он стоит */
+OPENINGS.forEach(o => {
+  const arr = o.axis === 'v' ? DEFAULT_PLAN.xLines : DEFAULT_PLAN.zLines;
+  for(let k = 0; k < arr.length; k++){
+    if(Math.abs(arr[k] - o.at) < 0.01){ o.baseIdx = k; break; }
+  }
+});
+
+function snapshotPlan(){
+  const src = state.plan || DEFAULT_PLAN;
+  plan = { xLines:(src.xLines || DEFAULT_PLAN.xLines).slice(), zLines:(src.zLines || DEFAULT_PLAN.zLines).slice() };
+  return plan;
+}
+function applyPlan(){
+  snapshotPlan();
+  ROOM_DEFS.forEach(r => {
+    const idx = PLAN_INDEX[r.id];
+    if(!idx) return;
+    r.x1 = plan.xLines[idx.x1];
+    r.x2 = plan.xLines[idx.x2];
+    r.z1 = plan.zLines[idx.z1];
+    r.z2 = plan.zLines[idx.z2];
+  });
+  /* проёмы переезжают вместе со своими линиями */
+  OPENINGS.forEach(o => {
+    if(o.baseIdx == null) return;
+    const arr = o.axis === 'v' ? plan.xLines : plan.zLines;
+    if(arr[o.baseIdx] != null) o.at = arr[o.baseIdx];
+  });
+  OUTLINE.w = plan.xLines[4];
+  OUTLINE.d = plan.zLines[4];
+}
+const PLAN_INDEX = {
+  vannaya:{x1:0,x2:1,z1:0,z2:1}, tualet:{x1:1,x2:2,z1:0,z2:1},
+  kuhnya:{x1:2,x2:3,z1:0,z2:2},  prihozhaya:{x1:0,x2:2,z1:1,z2:3},
+  zal:{x1:2,x2:3,z1:2,z2:3},     shkaf:{x1:0,x2:2,z1:3,z2:4},
+  spalnya:{x1:2,x2:3,z1:3,z2:4}, lodzhiya:{x1:3,x2:4,z1:0,z2:4}
+};
+
+function movePlanLine(kind, i, value){
+  const arr = kind === 'x' ? plan.xLines : plan.zLines;
+  const prev = arr[i-1], next = arr[i+1];
+  const v = Math.min(next - 0.6, Math.max(prev + 0.6, value));
+  const oldValue = arr[i];
+  arr[i] = +v.toFixed(3);
+
+
+  state.plan = { xLines:plan.xLines.slice(), zLines:plan.zLines.slice() };
+  applyPlan();
+  buildStatic();
+  drawMinimap();
+  syncMinimap();
+  applyMaterials();
+  renderMaterials();
+  renderWallInfo();
+  return arr[i];
+}
+
+/* ---------- План-редактор (SVG) ---------- */
+const PD = { dragging:null, ghost:null };
+
+
+function drawPlanEditor(){
+  const svg = document.getElementById('plan-editor');
+  if(!svg) return;
+  const S = 42, pad = 14;
+  const W = OUTLINE.w, H = OUTLINE.d;
+  const X = v => pad + v*S, Z = v => pad + v*S;
+  svg.setAttribute('viewBox', '0 0 ' + (W*S + pad*2) + ' ' + (H*S + pad*2));
+  svg.dataset.s = S; svg.dataset.pad = pad;
+
+  let html = '';
+  ROOM_DEFS.forEach(r => {
+    html += '<rect class="pe-room' + (r.id === activeRoom ? ' pe-active' : '') + '" data-room="' + r.id + '" ' +
+            'x="' + X(r.x1) + '" y="' + Z(r.z1) + '" width="' + ((r.x2-r.x1)*S) + '" height="' + ((r.z2-r.z1)*S) + '"/>';
+    if((r.x2-r.x1)*S > 34 && (r.z2-r.z1)*S > 18){
+      html += '<text class="pe-name" x="' + X((r.x1+r.x2)/2) + '" y="' + Z((r.z1+r.z2)/2) + '">' + r.name + '</text>';
+    }
+  });
+
+  /* тянущиеся линии */
+  plan.xLines.forEach((v, i) => {
+    if(i === 0 || i === plan.xLines.length - 1) return;
+    html += '<line class="pe-line pe-x" data-kind="x" data-i="' + i + '" x1="' + X(v) + '" y1="' + Z(0) + '" x2="' + X(v) + '" y2="' + Z(H) + '"/>';
+    html += '<circle class="pe-handle" data-kind="x" data-i="' + i + '" cx="' + X(v) + '" cy="' + Z(H/2) + '" r="6"/>';
+  });
+  plan.zLines.forEach((v, i) => {
+    if(i === 0 || i === plan.zLines.length - 1) return;
+    html += '<line class="pe-line pe-z" data-kind="z" data-i="' + i + '" x1="' + X(0) + '" y1="' + Z(v) + '" x2="' + X(W) + '" y2="' + Z(v) + '"/>';
+    html += '<circle class="pe-handle" data-kind="z" data-i="' + i + '" cx="' + X(W/2) + '" cy="' + Z(v) + '" r="6"/>';
+  });
+
+  svg.innerHTML = html;
+}
+
+function svgToPlan(evt){
+  const svg = document.getElementById('plan-editor');
+  const S = parseFloat(svg.dataset.s), pad = parseFloat(svg.dataset.pad);
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return { x:(p.x - pad)/S, z:(p.y - pad)/S };
+}
+
+function initPlanEditor(){
+  const svg = document.getElementById('plan-editor');
+  if(!svg) return;
+
+  svg.addEventListener('pointerdown', e => {
+    const h = e.target.closest('[data-kind]');
+    if(h){
+      PD.dragging = { kind:h.dataset.kind, i:parseInt(h.dataset.i, 10), moved:false };
+      try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+      e.preventDefault();
+      return;
+    }
+    const room = e.target.closest('.pe-room');
+    if(room) setActiveRoom(room.dataset.room);
+  });
+
+  svg.addEventListener('pointermove', e => {
+    if(!PD.dragging) return;
+    PD.dragging.moved = true;
+    const q = svgToPlan(e);
+    movePlanLine(PD.dragging.kind, PD.dragging.i, PD.dragging.kind === 'x' ? q.x : q.z);
+    drawPlanEditor();
+  });
+
+  svg.addEventListener('pointerup', e => {
+    if(PD.dragging){
+      renderWallInfo();
+      if(PD.dragging.moved){ pushUndo(); saveState(); toast('План обновлён'); }
+    }
+    PD.dragging = null;
+    try{ svg.releasePointerCapture(e.pointerId); }catch(err){}
+  });
+
+  svg.addEventListener('pointercancel', () => { PD.dragging = null; });
+}
+
+function openWalls(){
+  const m = document.getElementById('wall-modal');
+  if(!m) return;
+  m.classList.add('open');
+  m.setAttribute('aria-hidden', 'false');
+  drawPlanEditor();
+  renderWallInfo();
+  document.getElementById('wall-close').focus();
+}
+function closeWalls(){
+  const m = document.getElementById('wall-modal');
+  if(!m) return;
+  m.classList.remove('open');
+  m.setAttribute('aria-hidden', 'true');
+}
+
+function renderWallInfo(){
+  const box = document.getElementById('wall-info');
+  if(!box) return;
+  let html = '';
+  ROOM_DEFS.forEach(r => {
+    const w = (r.x2 - r.x1).toFixed(2).replace('.', ',');
+    const d = (r.z2 - r.z1).toFixed(2).replace('.', ',');
+    const a = ((r.x2-r.x1)*(r.z2-r.z1)).toFixed(1).replace('.', ',');
+    html += '<div class="wi-row"><span>' + r.name + '</span><span>' + w + ' × ' + d + ' м · ' + a + ' м²</span></div>';
+  });
+  const total = ROOM_DEFS.reduce((s, r) => s + (r.x2-r.x1)*(r.z2-r.z1), 0);
+  html += '<div class="wi-total">Всего: ' + total.toFixed(1).replace('.', ',') + ' м²</div>';
+  box.innerHTML = html;
+}
 
 /* ---------- Применение материалов ---------- */
 function getRoomState(id){
@@ -807,7 +1013,7 @@ function duplicateSelected(){
 }
 
 /* ---------- Undo ---------- */
-function snapshot(){ return JSON.stringify({ rooms:state.rooms, items:state.items, nextId:state.nextId }); }
+function snapshot(){ return JSON.stringify({ rooms:state.rooms, items:state.items, nextId:state.nextId, plan:state.plan || null }); }
 function pushUndo(){
   undoStack.push(snapshot());
   if(undoStack.length > 60) undoStack.shift();
@@ -816,9 +1022,11 @@ function pushUndo(){
 function restoreSnap(s){
   const d = JSON.parse(s);
   Object.keys(itemObjects).forEach(id => removeItemObject(+id));
-  state = { rooms:d.rooms || {}, items:d.items || [], nextId:d.nextId || 1 };
+  state = { rooms:d.rooms || {}, items:d.items || [], nextId:d.nextId || 1, plan:d.plan || null };
   state.items.forEach(ensureItemObject);
-  applyMaterials();
+  applyPlan();
+  buildStatic();
+  drawPlanEditor();
   renderMaterials();
   renderList();
   selectItem(null);
@@ -848,7 +1056,7 @@ function loadState(){
   try{
     const d = JSON.parse(raw);
     if(d && Array.isArray(d.items)){
-      state = { rooms:d.rooms || {}, items:d.items, nextId:d.nextId || (d.items.length + 1) };
+      state = { rooms:d.rooms || {}, items:d.items, nextId:d.nextId || (d.items.length + 1), plan:d.plan || null };
     }
   }catch(e){}
 }
@@ -872,8 +1080,9 @@ function importJSON(file){
       const d = JSON.parse(rd.result);
       if(!d || !Array.isArray(d.items)) throw new Error('bad');
       Object.keys(itemObjects).forEach(id => removeItemObject(+id));
-      state = { rooms:d.rooms || {}, items:d.items, nextId:d.nextId || 1 };
+      state = { rooms:d.rooms || {}, items:d.items, nextId:d.nextId || 1, plan:d.plan || null };
       state.items.forEach(ensureItemObject);
+      applyPlan();
       applyMaterials();
       renderMaterials();
       renderList();
@@ -982,7 +1191,7 @@ function drawMinimap(){
   const svg = document.getElementById('minimap-svg');
   if(!svg) return;
   const pad = 6;
-  const W = 9.35, H = 9.05;
+  const W = OUTLINE.w, H = OUTLINE.d;
   svg.setAttribute('viewBox', '0 0 ' + (W*MM_STEP + pad*2) + ' ' + (H*MM_STEP + pad*2));
   let html = '';
   ROOM_DEFS.forEach(r => {
@@ -1121,6 +1330,18 @@ function bindUI(){
     if(g && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); setActiveRoom(g.getAttribute('data-room')); }
   });
 
+  document.getElementById('btn-walls').addEventListener('click', openWalls);
+  document.getElementById('wall-close').addEventListener('click', closeWalls);
+  document.getElementById('wall-modal').addEventListener('click', e => {
+    if(e.target.id === 'wall-modal') closeWalls();
+  });
+  document.getElementById('wall-reset').addEventListener('click', () => {
+    state.plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
+    applyPlan(); buildStatic(); drawPlanEditor(); drawMinimap(); syncMinimap();
+    renderMaterials();
+    pushUndo(); saveState();
+    toast('План возвращён к исходному');
+  });
   document.getElementById('view-persp').addEventListener('click', viewPerspective);
   document.getElementById('view-top').addEventListener('click', viewTop);
   document.getElementById('btn-undo').addEventListener('click', doUndo);
@@ -1180,19 +1401,20 @@ function animate(){
 
 /* стартовая расстановка, чтобы было от чего отталкиваться */
 const STARTER = [
-  ['sofa',      5.30, 6.05, 0],
-  ['rug',       5.10, 4.70, 0],
-  ['tv',        7.30, 4.40, -Math.PI/2],
-  ['lamp',      6.95, 3.55, 0],
-  ['table',     4.60, 3.80, 0],
-  ['chair',     4.60, 3.05, 0],
-  ['kitchen',   4.45, 0.45, 0],
-  ['fridge',    3.95, 0.45, 0],
-  ['bed',       5.40, 7.85, Math.PI],
-  ['wardrobe',  7.20, 8.50, Math.PI],
-  ['bath',      0.95, 0.50, 0],
-  ['toilet',    2.75, 0.45, 0],
-  ['plant',     8.90, 5.90, 0]
+  ['sofa',      4.45, 4.85, 0],
+  ['rug',       4.40, 3.95, 0],
+  ['tv',        6.15, 4.00, -Math.PI/2],
+  ['lamp',      3.05, 5.15, 0],
+  ['table',     4.05, 3.35, 0],
+  ['chair',     4.05, 2.85, Math.PI],
+  ['kitchen',   4.15, 0.42, 0],
+  ['fridge',    5.75, 0.45, 0],
+  ['bed',       4.55, 7.05, Math.PI],
+  ['wardrobe3', 1.30, 6.55, 0],
+  ['bath',      0.78, 0.92, Math.PI/2],
+  ['toilet',    2.15, 0.55, 0],
+  ['plant',     7.00, 7.55, 0],
+  ['wardrobe',  6.00, 7.90, Math.PI]
 ];
 function seedStarter(){
   STARTER.forEach(([type, x, z, rot]) => {
@@ -1209,10 +1431,13 @@ function boot(){
   resize();
   loadState();
   if(!state.items.length && !Object.keys(state.rooms).length) seedStarter();
+  applyPlan();
+  buildStatic();
   bindUI();
+  initPlanEditor();
   drawMinimap();
+  drawPlanEditor();
   state.items.forEach(ensureItemObject);
-  applyMaterials();
   renderMaterials();
   renderList();
   selectItem(null);
