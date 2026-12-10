@@ -14,8 +14,8 @@ const ROOM_DEFS = [
   { id:'spalnya',    name:'Спальня',   x1:0.00, z1:1.78, x2:3.50, z2:5.89, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' },
   { id:'zal',        name:'Зал',       x1:3.50, z1:1.78, x2:7.15, z2:5.89, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
   { id:'lodzhiya',   name:'Лоджия',    x1:3.50, z1:5.89, x2:7.15, z2:7.10, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' },
-  { id:'vannaya',    name:'Ванная',    x1:7.15, z1:0.00, x2:8.75, z2:1.35, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
-  { id:'tualet',     name:'Туалет',    x1:8.75, z1:0.00, x2:10.05, z2:1.35, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'vannaya',    name:'Ванная',    x1:7.15, z1:0.00, x2:9.08, z2:1.35, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'tualet',     name:'Туалет',    x1:9.08, z1:0.00, x2:10.04, z2:1.35, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
   { id:'kuhnya',     name:'Кухня',     x1:7.15, z1:1.35, x2:10.05, z2:3.97, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' }
 ];
 
@@ -27,7 +27,7 @@ const OPENINGS = [
   { axis:'h', at:5.89,  a:4.10, b:5.80, type:'window', top:2.45, sill:0.45 }, // зал -> лоджия
   { axis:'v', at:7.15,  a:2.30, b:3.10, type:'door', top:2.10 },   // зал -> кухня
   { axis:'h', at:1.35,  a:7.45, b:8.20, type:'door', top:2.10 },   // кухня -> ванная
-  { axis:'h', at:1.35,  a:8.95, b:9.75, type:'door', top:2.10 },   // кухня -> туалет
+  { axis:'h', at:1.35,  a:9.20, b:9.85, type:'door', top:2.10 },   // кухня -> туалет
   { axis:'v', at:0.00,  a:2.60, b:4.90, type:'window', top:2.30, sill:0.90 }, // окно спальни
   { axis:'v', at:10.05, a:1.90, b:3.40, type:'window', top:2.30, sill:0.90 }, // окно кухни
   { axis:'h', at:7.10,  a:3.90, b:6.70, type:'window', top:2.45, sill:0.45 }, // остекление лоджии
@@ -417,7 +417,7 @@ function buildStatic(){
 /* ---------- Редактор стен: линии плана, которые можно тянуть ---------- */
 /* Пропорции подобраны под дом Витебская, 46 (двушка ~57 м², кухня 8–9 м²,
    спальня ~11–12 м², лоджия во всю длину). Точные размеры — из техпаспорта. */
-const DEFAULT_PLAN = { xLines:[0, 3.50, 7.15, 8.75, 10.05], zLines:[0, 1.35, 1.78, 3.97, 5.89, 7.10] };
+const DEFAULT_PLAN = { xLines:[0, 3.50, 7.15, 9.08, 10.04], zLines:[0, 1.35, 1.78, 3.97, 5.89, 7.10] };
 let plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
 
 /* какие стены зависят от какой линии */
