@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Комната — 3D</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="ui">
+  <a href="../index.html">&larr; План квартиры</a>
+  <h1 id="roomTitle"></h1>
+</div>
+<div id="scene"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="../js/plan.js"></script>
+<script src="../js/room.js"></script>
+<script>
+  const ROOM_ID = 'kitchen';
+  document.title = ROOM_DEFS[ROOM_ID].name;
+  document.getElementById('roomTitle').textContent = ROOM_DEFS[ROOM_ID].name;
+  initRoom(ROOM_ID);
+</script>
+</body>
+</html>

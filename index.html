@@ -1,148 +1,69 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Hata Karavaevyh — 3D-квартира</title>
-<meta name="description" content="Трёхмерный редактор квартиры: расстановка мебели, декор, обои, пол, потолок и стекло — прямо в браузере.">
-<link rel="stylesheet" href="styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Квартира — план</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <header>
-  <div class="logo">
-    <svg width="22" height="22" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M16 4 3 13v16h10V19h6v10h10V13L16 4Z" fill="#7cc4a0"/>
-    </svg>
-    <span>Hata Karavaevyh</span>
-    <em>3D</em>
-  </div>
-  <div class="actions">
-    <button id="view-persp" class="btn ghost" title="Вид в перспективе">3D-вид</button>
-    <button id="view-top" class="btn ghost" title="Вид сверху">Сверху</button>
-    <select id="wall-mode" class="mini-select" aria-label="Режим стен">
-      <option value="full">Стены: полные</option>
-      <option value="half">Стены: половинные</option>
-      <option value="none">Стены: скрыть</option>
-    </select>
-    <label class="check" title="Показывать потолок">
-      <input type="checkbox" id="ceil-check">Потолок
-    </label>
-    <span class="sep"></span>
-    <button id="btn-walls" class="btn ghost" title="Перестроить стены">Стены</button>
-    <button id="btn-undo" class="btn ghost" title="Отменить (Ctrl+Z)">Отменить</button>
-    <button id="btn-redo" class="btn ghost" title="Повторить (Ctrl+Y)">Повторить</button>
-    <span class="sep"></span>
-    <button id="btn-export" class="btn">Экспорт</button>
-    <button id="btn-import" class="btn ghost">Импорт</button>
-    <button id="btn-reset" class="btn danger">Сброс</button>
-    <input type="file" id="file-inp" accept="application/json,.json" hidden>
-  </div>
-
-  <nav class="room-links" aria-label="Помещения">
-      <a href="index.html" class="home">← Вся квартира</a>
-      <a href="room-prihozhaya.html">Прихожая</a>
-      <a href="room-kuhnya.html">Кухня</a>
-      <a href="room-zal.html">Зал</a>
-      <a href="room-spalnya.html">Спальня</a>
-      <a href="room-lodzhiya.html">Лоджия</a>
-      <a href="room-vannaya.html">Ванная</a>
-      <a href="room-tualet.html">Туалет</a>
-  </nav>
+  <h1>Квартира 2К, 58,0 м²</h1>
+  <p>Каркас: клик по комнате или по двери открывает её 3D-вид. Все размеры — в файле js/plan.js.</p>
 </header>
+<div id="plan"></div>
+<script src="js/plan.js"></script>
+<script>
+(function () {
+  const plan = document.getElementById('plan');
+  const scale = Math.min((window.innerWidth - 40) / HOUSE.w, (window.innerHeight - 140) / HOUSE.h);
+  plan.style.width = HOUSE.w * scale + 'px';
+  plan.style.height = HOUSE.h * scale + 'px';
 
-<main class="stage">
-  <canvas id="scene" aria-label="Трёхмерная сцена квартиры"></canvas>
+  for (const id in ROOM_DEFS) {
+    const r = ROOM_DEFS[id];
+    const el = document.createElement('div');
+    el.className = 'room';
+    el.style.left = r.x * scale + 'px';
+    el.style.top = r.y * scale + 'px';
+    el.style.width = r.w * scale + 'px';
+    el.style.height = r.h * scale + 'px';
+    el.innerHTML = '<span>' + r.name + '</span>';
+    if (r.page) el.onclick = function () { location.href = 'rooms/' + r.page; };
+    plan.appendChild(el);
+  }
 
-  <aside class="panel left">
-    <div class="panel-block">
-      <div class="panel-title">Комната</div>
-      <svg id="minimap-svg" class="minimap" role="group" aria-label="Схема квартиры: выбрать комнату"></svg>
-    </div>
+  // Двери (коричневые метки) и окна (синие) на плане
+  function mark(r, o, cls, target) {
+    const m = document.createElement('div');
+    m.className = 'mark ' + cls;
+    const size = o.width * scale;
+    const horiz = (o.wall === 'N' || o.wall === 'S');
+    if (horiz) {
+      m.style.width = size + 'px';
+      m.style.height = '6px';
+      m.style.left = (r.x + o.pos - o.width / 2) * scale + 'px';
+      m.style.top = (o.wall === 'N' ? r.y : r.y + r.h) * scale - 3 + 'px';
+    } else {
+      m.style.width = '6px';
+      m.style.height = size + 'px';
+      m.style.top = (r.y + o.pos - o.width / 2) * scale + 'px';
+      m.style.left = (o.wall === 'W' ? r.x : r.x + r.w) * scale - 3 + 'px';
+    }
+    if (target && target.page) m.onclick = function () { location.href = 'rooms/' + target.page; };
+    plan.appendChild(m);
+  }
 
-    <div class="panel-block">
-      <label class="panel-title" for="mat-category">Материалы комнаты</label>
-      <select id="mat-category" aria-label="Категория материалов">
-        <option value="wall">Обои</option>
-        <option value="floor">Пол</option>
-        <option value="ceil">Потолок</option>
-      </select>
-      <div id="materials"></div>
-    </div>
-
-    <div class="panel-block">
-      <div class="panel-title">Стекло в окнах</div>
-      <div class="glass-row">
-        <button class="glass-tint active" data-tint="#cfe6f2" title="Голубое" style="--t:#cfe6f2" aria-label="Голубое стекло"></button>
-        <button class="glass-tint" data-tint="#e7e2d0" title="Бронза" style="--t:#e7e2d0" aria-label="Бронзовое стекло"></button>
-        <button class="glass-tint" data-tint="#9ea6a2" title="Дымчатое" style="--t:#9ea6a2" aria-label="Дымчатое стекло"></button>
-        <button class="glass-tint" data-tint="#f7fbfc" title="Прозрачное" style="--t:#f7fbfc" aria-label="Прозрачное стекло"></button>
-      </div>
-      <label class="range-row" for="glass-opacity">
-        <span>Плотность</span>
-        <input type="range" id="glass-opacity" min="8" max="92" value="35">
-      </label>
-    </div>
-
-    <div class="panel-block">
-      <div class="panel-title">Палитра мебели</div>
-      <div id="palette" class="palette">
-        <div id="palette-buttons" class="pal-grid"></div>
-        <div id="pal-hint" class="pal-hint">Выберите тип, затем кликните по полу комнаты. Esc — отмена.</div>
-        <label class="check small">
-          <input type="checkbox" id="snap-check">Шаг 10 см
-        </label>
-      </div>
-    </div>
-  </aside>
-
-  <aside class="panel right">
-    <div class="panel-block">
-      <div class="panel-title">Выбранный объект</div>
-      <div id="props"></div>
-    </div>
-    <div class="panel-block grow">
-      <div class="panel-title">Мебель в квартире</div>
-      <div id="list" class="list"></div>
-    </div>
-  </aside>
-  <section class="rooms-grid" aria-label="Помещения квартиры">
-    <h2>Помещения</h2>
-    <div class="rooms-grid-in">
-      <a class="room-card" href="room-prihozhaya.html"><span>Прихожая</span><em>открыть →</em></a>
-      <a class="room-card" href="room-kuhnya.html"><span>Кухня</span><em>открыть →</em></a>
-      <a class="room-card" href="room-zal.html"><span>Зал</span><em>открыть →</em></a>
-      <a class="room-card" href="room-spalnya.html"><span>Спальня</span><em>открыть →</em></a>
-      <a class="room-card" href="room-lodzhiya.html"><span>Лоджия</span><em>открыть →</em></a>
-      <a class="room-card" href="room-vannaya.html"><span>Ванная</span><em>открыть →</em></a>
-      <a class="room-card" href="room-tualet.html"><span>Туалет</span><em>открыть →</em></a>
-    </div>
-  </section>
-</main>
-
-<div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-<div class="modal" id="wall-modal" aria-hidden="true">
-  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="wall-title">
-    <div class="modal-head">
-      <div>
-        <h2 id="wall-title">Редактор стен</h2>
-        <p class="hint">Тяните линии — комнаты пересчитываются, 3D обновляется сразу. После отпускания план сохраняется.</p>
-      </div>
-      <button id="wall-close" class="icon-btn" aria-label="Закрыть">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="plan-edit-wrap">
-        <svg id="plan-editor" role="img" aria-label="План квартиры для правки стен"></svg>
-      </div>
-      <div class="edit-side">
-        <div class="panel-title">Размеры</div>
-        <div id="wall-info" class="wall-info"></div>
-        <button class="btn ghost dark" id="wall-reset">Вернуть исходный план</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script type="module" src="src/app.js"></script>
+  for (const id in ROOM_DEFS) {
+    const r = ROOM_DEFS[id];
+    (r.doors || []).forEach(function (d) {
+      mark(r, d, 'door', d.to ? ROOM_DEFS[d.to] : null);
+    });
+    (r.windows || []).forEach(function (wd) {
+      mark(r, wd, 'win', null);
+    });
+  }
+})();
+</script>
 </body>
 </html>
