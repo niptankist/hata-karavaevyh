@@ -7,36 +7,35 @@ import { TransformControls } from './addons/controls/TransformControls.js';
    внизу шкаф-купе (вход) | спальня. Спальня и зал кончаются на одной линии,
    лоджия — ровная полоса справа без выступа. */
 const ROOM_DEFS = [
-  { id:'vannaya',    name:'Ванная',    x1:0.00, z1:0.00, x2:1.50, z2:1.65, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
-  { id:'tualet',     name:'Туалет',    x1:1.50, z1:0.00, x2:2.55, z2:1.65, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
-  { id:'kuhnya',     name:'Кухня',     x1:2.55, z1:0.00, x2:6.10, z2:2.50, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' },
-  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:1.65, x2:2.55, z2:5.30, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
-  { id:'zal',        name:'Зал',       x1:2.55, z1:2.50, x2:6.10, z2:5.30, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
-  { id:'shkaf',      name:'Шкаф-купе', x1:0.00, z1:5.30, x2:2.55, z2:7.78, wall:'#e9e2d4', floorT:'wood3', ceil:'#f7f7f5' },
-  { id:'spalnya',    name:'Спальня',   x1:2.55, z1:5.30, x2:6.10, z2:7.78, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' },
-  { id:'lodzhiya',   name:'Лоджия',    x1:6.10, z1:0.00, x2:7.20, z2:7.78, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' }
+  /* Реальный план секции 2К: 58,0 общая / 29,4 жилая.
+     Прихожая 12,7; спальня 14,4; зал 15,0; кухня 7,6;
+     ванная 2,6; туалет 1,3; лоджия 4,4. Квартира L-образная. */
+  { id:'prihozhaya', name:'Прихожая',  x1:0.00, z1:0.00, x2:3.50, z2:3.55, wall:'#dfe6dc', floorT:'wood',  ceil:'#f7f7f5' },
+  { id:'spalnya',    name:'Спальня',   x1:0.00, z1:3.55, x2:3.50, z2:7.63, wall:'#dbe5ec', floorT:'wood',  ceil:'#e5ebef' },
+  { id:'zal',        name:'Зал',       x1:3.50, z1:0.00, x2:7.10, z2:4.29, wall:'#c8b79b', floorT:'wood2', ceil:'#f1ece2' },
+  { id:'lodzhiya',   name:'Лоджия',    x1:3.50, z1:4.29, x2:7.10, z2:5.51, wall:'#f2efe9', floorT:'tile',  ceil:'#f7f7f5' },
+  { id:'vannaya',    name:'Ванная',    x1:7.10, z1:0.00, x2:8.50, z2:1.73, wall:'#dbe5ec', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'tualet',     name:'Туалет',    x1:8.50, z1:0.00, x2:9.50, z2:1.73, wall:'#e7dbe0', floorT:'tile',  ceil:'#e5ebef' },
+  { id:'kuhnya',     name:'Кухня',     x1:7.10, z1:1.73, x2:9.50, z2:4.90, wall:'#e9e2d4', floorT:'tile',  ceil:'#f1ece2' }
 ];
 
 /* Проёмы. axis 'h' — линия z=at, проём от x=a до x=b; axis 'v' — линия x=at, проём от z=a до z=b */
 const OPENINGS = [
-  { axis:'v', at:0.00,  a:3.20, b:3.85, type:'door', top:2.10 },   // вход с лестничной клетки
-  { axis:'v', at:0.00,  a:2.95, b:3.60, type:'door', top:2.10 },   // вход с лестничной клетки
-  { axis:'h', at:1.65,  a:0.30, b:1.15, type:'door', top:2.10 },   // прихожая -> ванная
-  { axis:'h', at:1.65,  a:1.70, b:2.40, type:'door', top:2.10 },   // прихожая -> туалет
-  { axis:'v', at:2.55,  a:1.80, b:2.35, type:'door', top:2.10 },   // прихожая -> кухня
-  { axis:'v', at:2.55,  a:2.95, b:3.70, type:'door', top:2.10 },   // прихожая -> зал
-  { axis:'v', at:2.55,  a:5.75, b:6.60, type:'door', top:2.10 },   // шкаф -> спальня
-  { axis:'h', at:5.30,  a:0.40, b:1.20, type:'door', top:2.10 },   // прихожая -> шкаф-купе
-  { axis:'v', at:6.10,  a:0.50, b:1.50, type:'window', top:2.20, sill:0.90 }, // кухня -> лоджия
-  { axis:'v', at:6.10,  a:2.90, b:4.05, type:'window', top:2.30, sill:0.30 }, // зал -> лоджия (балконная)
-  { axis:'v', at:6.10,  a:4.35, b:5.10, type:'window', top:2.30, sill:0.90 }, // зал -> лоджия (второе)
-  { axis:'v', at:6.10,  a:5.85, b:7.00, type:'window', top:2.30, sill:0.90 }, // спальня -> лоджия
-  { axis:'h', at:7.78,  a:2.65, b:4.60, type:'window', top:2.30, sill:0.90 }, // окно спальни на улицу
-  { axis:'v', at:7.20,  a:0.25, b:7.50, type:'window', top:2.45, sill:0.45 }  // остекление лоджии
+  { axis:'v', at:0.00,  a:1.20, b:2.00, type:'door', top:2.10 },
+  { axis:'v', at:3.50,  a:1.30, b:2.10, type:'door', top:2.10 },
+  { axis:'h', at:3.55,  a:1.00, b:1.85, type:'door', top:2.10 },
+  { axis:'h', at:4.29,  a:4.60, b:5.50, type:'door', top:2.10 },
+  { axis:'v', at:7.10,  a:2.40, b:3.20, type:'door', top:2.10 },
+  { axis:'h', at:1.73,  a:7.30, b:8.00, type:'door', top:2.10 },
+  { axis:'h', at:1.73,  a:8.70, b:9.30, type:'door', top:2.10 },
+  { axis:'h', at:0.00,  a:4.00, b:6.60, type:'window', top:2.30, sill:0.90 },
+  { axis:'v', at:0.00,  a:4.40, b:6.80, type:'window', top:2.30, sill:0.90 },
+  { axis:'v', at:9.50,  a:2.60, b:4.40, type:'window', top:2.30, sill:0.90 },
+  { axis:'h', at:5.51,  a:3.70, b:6.90, type:'window', top:2.45, sill:0.45 }
 ];
 const H_WALL = 2.50;   // Витебская, 46: потолки 2,5 м
 const T_OUT = 0.3;
-const OUTLINE = { w:7.20, d:7.78 };
+const OUTLINE = { w:9.50, d:7.63 };
 
 /* ---------- Палитры ---------- */
 const PALETTES = {
@@ -417,7 +416,7 @@ function buildStatic(){
 /* ---------- Редактор стен: линии плана, которые можно тянуть ---------- */
 /* Пропорции подобраны под дом Витебская, 46 (двушка ~57 м², кухня 8–9 м²,
    спальня ~11–12 м², лоджия во всю длину). Точные размеры — из техпаспорта. */
-const DEFAULT_PLAN = { xLines:[0, 1.50, 2.55, 6.10, 7.20], zLines:[0, 1.65, 2.50, 5.30, 7.78] };
+const DEFAULT_PLAN = { xLines:[0, 3.50, 7.10, 8.50, 9.50], zLines:[0, 1.73, 3.55, 4.29, 4.90, 5.51, 7.63] };
 let plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
 
 /* какие стены зависят от какой линии */
@@ -469,10 +468,10 @@ function applyPlan(){
   OUTLINE.d = plan.zLines[4];
 }
 const PLAN_INDEX = {
-  vannaya:{x1:0,x2:1,z1:0,z2:1}, tualet:{x1:1,x2:2,z1:0,z2:1},
-  kuhnya:{x1:2,x2:3,z1:0,z2:2},  prihozhaya:{x1:0,x2:2,z1:1,z2:3},
-  zal:{x1:2,x2:3,z1:2,z2:3},     shkaf:{x1:0,x2:2,z1:3,z2:4},
-  spalnya:{x1:2,x2:3,z1:3,z2:4}, lodzhiya:{x1:3,x2:4,z1:0,z2:4}
+  prihozhaya:{x1:0,x2:1,z1:0,z2:2}, spalnya:{x1:0,x2:1,z1:2,z2:6},
+  zal:{x1:1,x2:2,z1:0,z2:3},        lodzhiya:{x1:1,x2:2,z1:3,z2:5},
+  vannaya:{x1:2,x2:3,z1:0,z2:1},    tualet:{x1:3,x2:4,z1:0,z2:1},
+  kuhnya:{x1:2,x2:4,z1:1,z2:4}
 };
 
 function movePlanLine(kind, i, value){
@@ -1403,20 +1402,19 @@ function animate(){
 
 /* стартовая расстановка, чтобы было от чего отталкиваться */
 const STARTER = [
-  ['sofa',      4.20, 4.60, 0],
-  ['rug',       4.10, 3.90, 0],
-  ['tv',        5.75, 3.90, -Math.PI/2],
-  ['lamp',      2.95, 5.05, 0],
-  ['table',     3.85, 3.30, 0],
-  ['chair',     3.85, 2.80, Math.PI],
-  ['kitchen',   3.95, 0.42, 0],
-  ['fridge',    5.40, 0.42, 0],
-  ['bed',       4.20, 6.75, Math.PI],
-  ['wardrobe3', 1.25, 6.30, 0],
-  ['bath',      0.75, 0.88, Math.PI/2],
-  ['toilet',    2.05, 0.50, 0],
-  ['plant',     6.75, 7.20, 0],
-  ['wardrobe',  5.65, 7.55, Math.PI]
+  ['sofa',      5.30, 3.60, Math.PI],
+  ['rug',       5.30, 2.40, 0],
+  ['tv',        5.30, 0.25, 0],
+  ['table',     5.30, 2.05, 0],
+  ['lamp',      6.70, 3.80, 0],
+  ['kitchen',   8.30, 2.30, Math.PI/2],
+  ['fridge',    8.30, 4.35, 0],
+  ['bed',       1.70, 5.30, 0],
+  ['wardrobe3', 1.75, 7.20, Math.PI],
+  ['bath',      7.80, 0.87, Math.PI/2],
+  ['toilet',    9.05, 0.80, 0],
+  ['plant',     6.70, 4.90, 0],
+  ['wardrobe',  6.60, 3.60, -Math.PI/2]
 ];
 function seedStarter(){
   STARTER.forEach(([type, x, z, rot]) => {
